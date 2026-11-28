@@ -1,0 +1,4 @@
+__pycache__/
+*.py[cod]
+ia_model/darknet/
+pdf/

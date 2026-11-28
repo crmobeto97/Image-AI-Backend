@@ -1,3 +1,1 @@
-fastapi[all]
-python-dotenv
-uuid
+fastapi[standard]==0.165.0
