@@ -13,4 +13,4 @@ echo "$contenido" > "${JMETER_FOLDER}reports/report_$fecha_actual.csv"
 echo "Se escribió el contenido en el archivo ${JMETER_FOLDER}reports/report_$fecha_actual.csv"
 echo "pwd: $(pwd)"
 # correr Jmeter con parametros
-jmeter -n -t Backend.jmx -l "jmeter_logs_$fecha_actual.jtl" -e -o "./reports/report_$fecha_actual.csv"
+jmeter -n -t Flow_Base_Performance_Plan_Test.jmx -l "jmeter_logs_$fecha_actual.jtl" -e -o "./reports/html_$fecha_actual"
