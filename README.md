@@ -1,209 +1,139 @@
 # Image-AI-Backend
 
-this project is for create for backend to Image Models input IA
+FastAPI backend of Image-AI: stores the images of each anonymous session and runs an object-detection model (YOLOv3 on [Darknet](https://github.com/pjreddie/darknet)) over them.
 
-## Technology Stack
+Related repositories: [Image-AI-UI](https://github.com/crmobeto97/Image-AI-UI) (front-end) and [Image-AI-Cloud-Infra](https://github.com/crmobeto97/Image-AI-Cloud-Infra) (AWS infrastructure and deployment).
 
-Tecnologies used in the project (including cloud platform)
+## Table of contents
 
-1. Docker
-1. Python (version in [`.python-version`](.python-version))
-    * [FastAPI](https://fastapi.tiangolo.com)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Configuration](#configuration)
+- [Switching the AI model](#switching-the-ai-model)
+- [Quick start](#quick-start)
+- [Documentation](#documentation)
+- [License](#license)
 
-## Python version
+---
 
-The Python version lives **only** in [`.python-version`](.python-version). Everything else reads it:
+## Tech stack
 
-- local: `pyenv install` / `uv python install` pick it up automatically
-- Docker: `docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1` from `src/` (the build fails without it)
-- tests: the command below uses `python:$(cat .python-version)-slim`
+Python (version in [`.python-version`](.python-version)) · [FastAPI](https://fastapi.tiangolo.com) · Uvicorn · Darknet / YOLOv3 · Docker · pytest · JMeter (performance tests).
 
-## Project Structure
+## Project structure
 
 ```
-myproject/
-├── app/
-│   └── routes/
-│       └── detect.py
-├── ia_model/
-│   ├── base_detector.py
-│   └── darknet_detector.py
-├── utils/
-│   └── image_utils.py
-├── config.py
-├── requirements.txt
-├── README.md
-└── main.py
+Image-AI-Backend/
+├── network/                 # script that creates the shared Docker network
+├── src/
+│   ├── app/
+│   │   ├── main.py          # FastAPI app, CORS, routers
+│   │   └── routes/          # images.py, detect.py, model.py (legacy)
+│   ├── ia_model/            # base_detector.py, darknet_detector.py (darknet/ is built in Docker)
+│   ├── utils/               # image_utils.py
+│   ├── config.py            # folders and model configuration
+│   ├── requirements.txt
+│   └── Dockerfile
+├── tests/                   # pytest unit tests
+├── test/                    # JMeter performance plan and sample images
+├── requirements-dev.txt
+└── .python-version          # Python version (single source of truth)
 ```
 
-## Environment Variable
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Endpoints: [docs/API.md](docs/API.md).
 
-All configurable variables are centralized in `config.py`:
+## Configuration
+
+All settings are centralized in `src/config.py`:
 
 ```python
-from pathlib import Path
-from ia_model.darknet_detector import DarknetDetector  # Replace this if you switch models
-
-# Image folders
-TEMP_DIR = Path("/temp")
+TEMP_DIR = Path(os.getenv("IMAGE_AI_TEMP_DIR", "/temp"))
 RAW_FOLDER = Path("raw")
 PROCESSED_FOLDER = Path("processed")
-
-# Model injection
 MODEL = DarknetDetector()
-
-# Model config
 GENERATED_FILENAME = "predictions.jpg"
 MODEL_WORKING_DIR = Path("ia_model/darknet")
 OUTPUT_SUFFIX = "-processed"
 ```
 
-To switch to another model, replace `DarknetDetector` with your own detector in `config.py` and adjust paths or suffixes as needed.
+`IMAGE_AI_TEMP_DIR` overrides where images are stored. Full reference: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
-`TEMP_DIR` defaults to `/temp` and can be overridden with the `IMAGE_AI_TEMP_DIR` environment variable.
+The Python version lives **only** in [`.python-version`](.python-version): `pyenv` and `uv` read it locally, the Docker build receives it as `--build-arg PYTHON_VERSION=$(cat ../.python-version)` (the build fails without it) and CI and the test command use it too.
 
-## Image endpoints
+## Switching the AI model
 
-Every session is identified by a UUID token (`uuid` query param or `token` form field); non-UUID tokens and file names with path separators are rejected with `400`.
+The default model is YOLOv3 via [pjreddie/darknet](https://github.com/pjreddie/darknet).
 
-| Method | Path | Description |
-|---|---|---|
-| `POST` | `/images/raw` | Upload images (`token`, `files[]`). Returns the stored files with their original names and upload time. |
-| `GET` | `/images/list?uuid=` | Raw and processed images with `original_name`, `type`, `size`, `created_at` and `processed`, newest first. |
-| `GET` | `/images/raw?uuid=` / `/images/processed?uuid=` | File names only (kept for compatibility). |
-| `GET` | `/images/file?uuid=&status_process=&filename=` | Download one image. |
-| `DELETE` | `/images/file?uuid=&status_process=&filename=` | Delete one image. |
-| `POST` | `/detect/` | Run the model over the session's raw `.jpg` images (`token`). |
+1. **Update `src/Dockerfile`**: replace the "Build the YOLO model (Darknet)" block with the setup of your model, for example:
 
-Original names are kept in `TEMP_DIR/<token>/metadata.json`.
+   ```dockerfile
+   RUN git clone https://github.com/your-org/your-model.git
+   WORKDIR /home/ia_model/your-model
+   RUN make
+   ```
 
-## Tests
+2. **Create your detector class** in `src/ia_model/your_detector.py`, inheriting from `BaseDetector` (`base_detector.py`) and implementing `detect(image_path)`.
+3. **Update `src/config.py`**:
 
-Unit tests use pytest and run in a throwaway container:
+   ```python
+   from ia_model.your_detector import YourDetector
+   MODEL = YourDetector()
+   GENERATED_FILENAME = "output.jpg"
+   MODEL_WORKING_DIR = Path("ia_model/your-model")
+   OUTPUT_SUFFIX = "-result"
+   ```
 
-```bash
-docker run --rm -v "$PWD":/app:ro -w /app -e PYTHONDONTWRITEBYTECODE=1 "python:$(cat .python-version)-slim" \
-  sh -c "pip install -q -r requirements-dev.txt && python -m pytest tests -q -p no:cacheprovider"
-```
+No change is needed in `detect.py`.
 
-JMeter performance tests live in `test/` (see `test/README.md`).
+## Quick start
 
----
+1. Create the shared Docker network once (name `image-ia`, subnet `10.0.0.0/24`):
 
-## 🔧 Switching to a Different AI Model
+   ```bash
+   bash network/create_docker_network.sh
+   ```
 
-The default model used is YOLOv3 via the [pjreddie/darknet](https://github.com/pjreddie/darknet) repository.
+2. Build the image from `src/` (clones and compiles Darknet and downloads the YOLOv3 weights, about 240 MB):
 
-To change the model, follow these steps:
+   ```bash
+   cd src
+   docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1
+   ```
 
-### 1. **Update the Dockerfile**
+3. Run it in the background:
 
-Replace this section:
+   ```bash
+   docker run --rm -d --name backend --network image-ia --ip 10.0.0.3 -p 8000:8000 python-1
+   ```
 
-```dockerfile
-## Copy Yolo IA Model 
-RUN mkdir ia_model
-WORKDIR /home/ia_model
-RUN git clone https://github.com/pjreddie/darknet
-WORKDIR /home/ia_model/darknet
-RUN make
-RUN wget https://data.pjreddie.com/files/yolov3.weights
-```
+   Or start an interactive shell with the code mounted from the host (changes apply without rebuilding):
 
-With setup instructions for your new model. For example:
+   ```bash
+   docker run -it --rm --name backend --network image-ia --ip 10.0.0.3 -p 8000:8000 -v "$(pwd)":/home/realtime python-1 bash
+   ```
 
-```dockerfile
-RUN git clone https://github.com/your-org/your-model.git
-WORKDIR /home/ia_model/your-model
-RUN make  # or any custom setup
-```
+   Inside the container, run `uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload` from `/home/realtime/src`.
 
-### 2. **Create or Update Your Detector Class**
+4. Open `http://localhost:8000/docs` (Swagger UI).
 
-Implement a detector class in `ia_model/your_detector.py` inheriting from `base_detector.py`.
-Make sure to define a `.detect(image_path)` method.
+Flags: `--rm` removes the container when it stops, `-d` runs it in the background, `-it` opens an interactive session, `--name` names the container, `-p <host>:<container>` publishes a port. More: [docker container run](https://docs.docker.com/reference/cli/docker/container/run/#options).
 
-### 3. **Update config.py**
+## Documentation
 
-Point to the new detector class and model-specific settings:
+- [AGENTS.md](AGENTS.md): working rules (read first)
+- [API](docs/API.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Commands](docs/COMMANDS.md)
+- [Configuration](docs/CONFIGURATION.md)
+- [Testing](docs/TESTING.md)
+- [Deployment](docs/DEPLOYMENT.md)
+- [Security](docs/SECURITY.md)
+- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Decisions](docs/DECISIONS.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Status](docs/STATUS.md)
+- [JMeter performance tests](test/README.md)
 
-```python
-from ia_model.your_detector import YourDetector
-MODEL = YourDetector()
-GENERATED_FILENAME = "output.jpg"
-MODEL_WORKING_DIR = Path("ia_model/your-model")
-OUTPUT_SUFFIX = "-result"
-```
+## License
 
-Done — no need to modify your route logic in `detect.py`.
-
----
-
-
-### Quick Start
-
-1.  Create the network follow  [README.md](./network/README.md) in [network](./network/)
-
-    1.  Enter in  [network](./network/)
-    1.  Run script [create_docker_network.sh](./network/create_docker_network.sh) 
-
-    if you creatred before only run in your terminal
-
-    1. network_name="image-ia"
-
-
-1.  Build and Run python app container
-    1.  Build insided the folder [src](./src/) with the command:
-        ```bash
-        docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1
-        ```
-    1.  Run the Container App:
-        *   For interactive terminal session with the host local files (for modification and test in real team, not need re-build) run
-            Linux
-            ```bash
-            $ docker run -it --rm --name=backend --network $network_name --ip 10.0.0.3 -p 8000:8000 -v $(pwd):"/home/realtime" python-1 bash
-            ```
-            PowerShell
-            ```bash
-            $ docker run -it --rm --name=backend --network "image-ia" --ip "10.0.0.3" -p 8000:8000 -v ${PWD}:"/home/realtime" python-1 bash
-            ```
-
-            or
-
-            ```bash
-            $ docker run -it \
-                --rm \
-                --name backend \
-                --network $network_name \
-                --ip 10.0.0.3 \
-                -p 8000:8000 \
-                -v $(pwd):"/home/realtime" \
-                python-1 bash
-            ```
-            For run the application inside the terminal run:
-
-            ```bash
-            cd realtime/src/ 
-            uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-            ```
-
-        *   For non interactive run
-
-            ```bash
-            docker run --rm -d --name=backend -p 8000:8000 python-1
-            ```
-
-        flags:
-
-        * `--rm`&nbsp;&nbsp;&nbsp;&nbsp;    Erase the docker after stop
-        * `-d`&nbsp;&nbsp;&nbsp;&nbsp;      Run container in background and print container ID
-        * `-it`&nbsp;&nbsp;&nbsp;&nbsp;      Interactive session
-        * `--name`&nbsp;&nbsp;&nbsp;&nbsp;   Containers name
-        * `-p`&nbsp;&nbsp;&nbsp;&nbsp;       Publish a container's port(s) to the host (e.g., `-p <host port>:<container port>`)
-
-
-        more information flags in [docker container run options](https://docs.docker.com/reference/cli/docker/container/run/#options)
-
-<!-- Bibliografy -->
-[1]: https://example          "example documentation"
-[2]: https://pjreddie.com/darknet/yolo/ "YOLO: Real-Time Object Detection"
+[MIT](LICENSE)
