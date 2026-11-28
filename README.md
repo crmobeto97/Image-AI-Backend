@@ -53,6 +53,34 @@ OUTPUT_SUFFIX = "-processed"
 
 To switch to another model, replace `DarknetDetector` with your own detector in `config.py` and adjust paths or suffixes as needed.
 
+`TEMP_DIR` defaults to `/temp` and can be overridden with the `IMAGE_AI_TEMP_DIR` environment variable.
+
+## Image endpoints
+
+Every session is identified by a UUID token (`uuid` query param or `token` form field); non-UUID tokens and file names with path separators are rejected with `400`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/images/raw` | Upload images (`token`, `files[]`). Returns the stored files with their original names and upload time. |
+| `GET` | `/images/list?uuid=` | Raw and processed images with `original_name`, `type`, `size`, `created_at` and `processed`, newest first. |
+| `GET` | `/images/raw?uuid=` / `/images/processed?uuid=` | File names only (kept for compatibility). |
+| `GET` | `/images/file?uuid=&status_process=&filename=` | Download one image. |
+| `DELETE` | `/images/file?uuid=&status_process=&filename=` | Delete one image. |
+| `POST` | `/detect/` | Run the model over the session's raw `.jpg` images (`token`). |
+
+Original names are kept in `TEMP_DIR/<token>/metadata.json`.
+
+## Tests
+
+Unit tests use pytest and run in a throwaway container:
+
+```bash
+docker run --rm -v "$PWD":/app:ro -w /app -e PYTHONDONTWRITEBYTECODE=1 python:3.12-slim \
+  sh -c "pip install -q -r requirements-dev.txt && python -m pytest tests -q -p no:cacheprovider"
+```
+
+JMeter performance tests live in `test/` (see `test/README.md`).
+
 ---
 
 ## 🔧 Switching to a Different AI Model
