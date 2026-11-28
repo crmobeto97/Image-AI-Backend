@@ -173,9 +173,9 @@ vars.put(&quot;myUUID&quot;, UUID.randomUUID().toString())
           <stringProp name="HTTPSampler.method">POST</stringProp>
           <elementProp name="HTTPsampler.Files" elementType="HTTPFileArgs">
             <collectionProp name="HTTPFileArgs.files">
-              <elementProp name="C:\Users\Administrator\Downloads\images\dog.jpg" elementType="HTTPFileArg">
+              <elementProp name="images/dog.jpg" elementType="HTTPFileArg">
                 <stringProp name="File.mimetype">image/jpeg</stringProp>
-                <stringProp name="File.path">C:\Users\Administrator\Downloads\images\dog.jpg</stringProp>
+                <stringProp name="File.path">images/dog.jpg</stringProp>
                 <stringProp name="File.paramname">files</stringProp>
               </elementProp>
             </collectionProp>
@@ -243,7 +243,7 @@ vars.put(&quot;myUUID&quot;, UUID.randomUUID().toString())
           <CSVDataSet guiclass="TestBeanGUI" testclass="CSVDataSet" testname="CSV Data Set" enabled="false">
             <stringProp name="delimiter">,</stringProp>
             <stringProp name="fileEncoding"></stringProp>
-            <stringProp name="filename">C:/Users/cbeto/Downloads/apache-jmeter-5.6.3/plans/ImageName.csv</stringProp>
+            <stringProp name="filename">ImageName.csv</stringProp>
             <boolProp name="ignoreFirstLine">false</boolProp>
             <boolProp name="quotedData">false</boolProp>
             <boolProp name="recycle">true</boolProp>
@@ -470,7 +470,7 @@ vars.put(&quot;myUUID&quot;, UUID.randomUUID().toString())
               <connectTime>true</connectTime>
             </value>
           </objProp>
-          <stringProp name="filename">C:\Users\Administrator\Downloads\Report.csv</stringProp>
+          <stringProp name="filename">Report.csv</stringProp>
         </ResultCollector>
         <hashTree/>
         <Arguments guiclass="ArgumentsPanel" testclass="Arguments" testname="User Defined Variables">
