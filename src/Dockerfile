@@ -1,39 +1,34 @@
-FROM ubuntu:22.04
-WORKDIR /home
-## Configure Time Zone
+# Python version comes from ../.python-version (single source of truth):
+#   docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1
+ARG PYTHON_VERSION
+FROM python:${PYTHON_VERSION}-slim
+
 ARG DEBIAN_FRONTEND=noninteractive
-ENV TZ=America\Mexico_City
+ENV TZ=America/Mexico_City \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-## Update SO and dependencies
-# review package actual version https://packages.ubuntu.com/
-
-# for package ffmpeg libsm6 libxext6 reference https://stackoverflow.com/questions/55313610/importerror-libgl-so-1-cannot-open-shared-object-file-no-such-file-or-directo
-RUN apt-get -y update && apt-get install -y --no-install-recommends tzdata unzip curl nano wget iputils-ping telnet git build-essential \
-    && apt-get clean \
+# tzdata for TZ; git, make, gcc and wget to build Darknet and fetch the YOLO weights
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata git build-essential wget ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get -y update && apt-get install -y --no-install-recommends python3-pip  \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+WORKDIR /home
 
+## Install code dependencies first to reuse the layer cache
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-RUN pip3 install --upgrade pip
-
-## Copy code and Installing code depedencies
+## Copy code
 COPY . .
 
-RUN pip3 install -r requirements.txt
-
-## Copy Yolo IA Model 
-# RUN mkdir ia_model
+## Build the YOLO model (Darknet)
 WORKDIR /home/ia_model
 RUN git clone https://github.com/pjreddie/darknet
 WORKDIR /home/ia_model/darknet
 RUN make
-RUN wget https://pjreddie.com/media/files/yolov3.weights
+RUN wget https://data.pjreddie.com/files/yolov3.weights
 WORKDIR /home
 
-
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
-#CMD tail -f /dev/null
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -6,10 +6,17 @@ this project is for create for backend to Image Models input IA
 
 Tecnologies used in the project (including cloud platform)
 
-1. Ubuntu
 1. Docker
-1. Python
+1. Python (version in [`.python-version`](.python-version))
     * [FastAPI](https://fastapi.tiangolo.com)
+
+## Python version
+
+The Python version lives **only** in [`.python-version`](.python-version). Everything else reads it:
+
+- local: `pyenv install` / `uv python install` pick it up automatically
+- Docker: `docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1` from `src/` (the build fails without it)
+- tests: the command below uses `python:$(cat .python-version)-slim`
 
 ## Project Structure
 
@@ -53,6 +60,34 @@ OUTPUT_SUFFIX = "-processed"
 
 To switch to another model, replace `DarknetDetector` with your own detector in `config.py` and adjust paths or suffixes as needed.
 
+`TEMP_DIR` defaults to `/temp` and can be overridden with the `IMAGE_AI_TEMP_DIR` environment variable.
+
+## Image endpoints
+
+Every session is identified by a UUID token (`uuid` query param or `token` form field); non-UUID tokens and file names with path separators are rejected with `400`.
+
+| Method | Path | Description |
+|---|---|---|
+| `POST` | `/images/raw` | Upload images (`token`, `files[]`). Returns the stored files with their original names and upload time. |
+| `GET` | `/images/list?uuid=` | Raw and processed images with `original_name`, `type`, `size`, `created_at` and `processed`, newest first. |
+| `GET` | `/images/raw?uuid=` / `/images/processed?uuid=` | File names only (kept for compatibility). |
+| `GET` | `/images/file?uuid=&status_process=&filename=` | Download one image. |
+| `DELETE` | `/images/file?uuid=&status_process=&filename=` | Delete one image. |
+| `POST` | `/detect/` | Run the model over the session's raw `.jpg` images (`token`). |
+
+Original names are kept in `TEMP_DIR/<token>/metadata.json`.
+
+## Tests
+
+Unit tests use pytest and run in a throwaway container:
+
+```bash
+docker run --rm -v "$PWD":/app:ro -w /app -e PYTHONDONTWRITEBYTECODE=1 "python:$(cat .python-version)-slim" \
+  sh -c "pip install -q -r requirements-dev.txt && python -m pytest tests -q -p no:cacheprovider"
+```
+
+JMeter performance tests live in `test/` (see `test/README.md`).
+
 ---
 
 ## 🔧 Switching to a Different AI Model
@@ -72,7 +107,7 @@ WORKDIR /home/ia_model
 RUN git clone https://github.com/pjreddie/darknet
 WORKDIR /home/ia_model/darknet
 RUN make
-RUN wget https://pjreddie.com/media/files/yolov3.weights
+RUN wget https://data.pjreddie.com/files/yolov3.weights
 ```
 
 With setup instructions for your new model. For example:
@@ -120,7 +155,7 @@ Done — no need to modify your route logic in `detect.py`.
 1.  Build and Run python app container
     1.  Build insided the folder [src](./src/) with the command:
         ```bash
-        docker build . -t python-1
+        docker build --build-arg PYTHON_VERSION=$(cat ../.python-version) . -t python-1
         ```
     1.  Run the Container App:
         *   For interactive terminal session with the host local files (for modification and test in real team, not need re-build) run
