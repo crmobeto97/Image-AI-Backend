@@ -42,19 +42,19 @@ Please refer to the official JMeter documentation for detailed information on co
 
 ### Prepare the .jmx with the UI
 
-1.  Execute the file "ApacheJMeter.jar" in "\apache-jmeter-X.X\bin\" in the folder extrac from the Instalation step (X.X is the Jmeter versión)
-2.  Configure the Test Plan, you can use [Base_Performance_Plan_Test.jmx](/baseline/performance-test/jmeter/Base_Performance_Plan_Test.jmx) for fast configuration
+1.  Execute the file "ApacheJMeter.jar" in "\apache-jmeter-X.X\bin\" in the folder extrac from the Instalation step (X.X is the JMeter version)
+2.  Configure the Test Plan, you can use [Flow_Base_Performance_Plan_Test.jmx](Flow_Base_Performance_Plan_Test.jmx) for fast configuration
 3.  Configure the http requests in the UI
     -   Sample request: is used for pages without parameters, like a home page
     -   API Request with random parameters: use for page with parameters you can request like integers random numbers for real request, like ask for object in a list
     -   API Request with CSV Parameters: use for page with complex parameters you need with combinations alphanumerics or another complex patron
-4.  Save the plan accordin the standard in [taggin](/baseline/style-guides/taggin/README.md) (Resource Name)
+4.  Save the plan accordin the team's tagging standard (Resource Name; not included in this repository)
 
 with this steps, finish the test plan and you can run manualy the performance/stress test
 
 ### Configure container test
 
-1.  Take the [Dockerfile Jmeter Base](/baseline/containers/jmeter/Dockerfile)
+1.  Take a JMeter base Dockerfile (not included in this repository)
 2.  Create a Folder name "reports"
 3.  Build the image with the .jmx and the run_test.sh in the same folder with the command   
 ```Dockerfile
@@ -68,5 +68,5 @@ docker run -v "$(pwd)/reports:/home/jmeter/reports" jmeter
 
 ### Github Actions
 
-For implementing in Github Actions, take the workflow [deploy-2-qa-and-E2E-Performance-testing.yml](/baseline/ci-cd/deploy-2-qa-and-E2E-Performance-testing.yml), in specific, [Performance testing phase](/baseline/ci-cd/deploy-2-qa-and-E2E-Performance-testing.yml#Performance_Testing_Phase)
+For implementing in Github Actions, use a workflow with a performance testing phase (not included in this repository; TBD)
 

@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 ### Fixed
 
 - `test/run_test.sh` pointed to a JMeter plan that does not exist.
+- `test/README.md` linked to files that are not in this repository.
 
 ### Security
 
