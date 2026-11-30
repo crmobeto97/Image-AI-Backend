@@ -5,6 +5,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versioning: [S
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-29
+
 ### Added
 
 - Project rules and documentation: `AGENTS.md`, `CLAUDE.md` and `docs/` (API, architecture, commands, configuration, decisions, deployment, security, status, testing, troubleshooting).
