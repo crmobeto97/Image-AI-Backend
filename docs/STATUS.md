@@ -1,6 +1,6 @@
 # Status — Image-AI-Backend
 
-_Last updated: 2026-11-28_
+_Last updated: 2026-11-29_
 
 ## Current state
 
@@ -23,9 +23,13 @@ _Last updated: 2026-11-28_
 
 ## Implemented locally, not deployed
 
-- Repository rules, docs, CI, Dependabot and the JMeter plan cleanup (on `develop`, not released).
+- None.
 
 ## Session log
+
+### 2026-11-29
+
+- Released 2.0.1 (repository rules, docs, CI, PR checks, Dependabot, `.gitignore` hardening).
 
 ### 2026-11-28
 
