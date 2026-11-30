@@ -171,3 +171,14 @@ ia_model/darknet/*
 ia_model/darknet
 src/ia_model/darknet
 src/ia_model/darknet/*
+
+# secrets: never commit (public repository)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.tfvars
+*.tfvars.json
+*.tfstate
+*.tfstate.*

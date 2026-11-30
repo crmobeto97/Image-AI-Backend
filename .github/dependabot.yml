@@ -1,0 +1,21 @@
+version: 2
+
+# Every ecosystem lands in ONE weekly pull request (minor, patch and major together),
+# so the dependency refresh is reviewed and tested as a single change.
+# Docker base images are not tracked: their versions come from the runtime version files
+# (see docs/DECISIONS.md).
+multi-ecosystem-groups:
+  all-dependencies:
+    target-branch: develop
+    schedule:
+      interval: weekly
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
+  - package-ecosystem: pip
+    directory: /src
+    patterns: ["*"]
+    multi-ecosystem-group: all-dependencies
