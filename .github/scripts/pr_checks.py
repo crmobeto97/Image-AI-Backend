@@ -59,6 +59,8 @@ SPLIT_DOCS = (
     ("docs/SECURITY.md", "docs/security"),
 )
 
+DEPENDABOT = "dependabot[bot]"
+
 CHANGELOG = "docs/CHANGELOG.md"
 STATUS = "docs/STATUS.md"
 CONFIGURATION = "docs/CONFIGURATION.md"
@@ -109,10 +111,12 @@ def check_branches(base_ref: str, head_ref: str, errors: list[str]) -> None:
 
 def check_commits(base: str, head: str, errors: list[str]) -> list[str]:
     """Validate commit messages; return the list of commit types found."""
-    raw = git("log", "--no-merges", "--format=%h%x1f%s%x1f%b%x1e", f"{base}..{head}")
+    raw = git("log", "--no-merges", "--format=%h%x1f%an%x1f%s%x1f%b%x1e", f"{base}..{head}")
     types: list[str] = []
     for entry in filter(None, (e.strip() for e in raw.split("\x1e"))):
-        sha, subject, body = (entry.split("\x1f") + ["", ""])[:3]
+        sha, author, subject, body = (entry.split("\x1f") + ["", ""])[:4]
+        if author == DEPENDABOT:  # it writes its own titles ("Bump ..."), which cannot be reworded once merged
+            continue
         m = CONVENTIONAL_RE.match(subject)
         if not m:
             errors.append(
