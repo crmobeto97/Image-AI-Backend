@@ -43,3 +43,9 @@ Record of every known problem: symptom → cause → fix → prevention. Entries
 - **Symptom**: `gh pr merge` fails with "the base branch policy prohibits the merge".
 - **Cause**: the `main` ruleset requires one code-owner approval.
 - **Fix**: the repository owner merges the PR (admin bypass) in GitHub. Tag only after the PR shows `MERGED`.
+
+## 8. `pr_checks.py` rejects the commit titles of Dependabot
+
+- **Symptom**: the release check (`develop` → `main`) fails with "summary must start in lowercase" for `chore(deps): Bump ...`.
+- **Cause**: Dependabot writes its own titles, and a commit already merged into `develop` cannot be reworded without a force-push.
+- **Fix**: `check_commits` in `.github/scripts/pr_checks.py` skips the commits whose author is `dependabot[bot]`, since 2026-12-30.
