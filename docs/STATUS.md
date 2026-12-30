@@ -1,6 +1,6 @@
 # Status — Image-AI-Backend
 
-_Last updated: 2026-11-29_
+_Last updated: 2026-12-30_
 
 ## Current state
 
@@ -26,6 +26,14 @@ _Last updated: 2026-11-29_
 - None.
 
 ## Session log
+
+### 2026-12-30
+
+- `pr_checks.py` accepts Dependabot's commit titles. Not released yet.
+
+### 2026-12-29
+
+- Merged the Dependabot update of GitHub Actions (`checkout` and `setup-python` v7). Not released yet.
 
 ### 2026-11-29
 
